@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tic Tac Toe — Play Against Friends or AI</title>
+<meta name="description" content="A modern, glassmorphic Tic Tac Toe game. Play a friend locally or challenge an AI with three difficulty levels." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rubik:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="dark">
+
+<!-- Ambient background: animated gradient + drifting ghost glyphs (signature element) -->
+<div class="bg-scene" aria-hidden="true">
+  <div class="bg-gradient"></div>
+  <div class="ghost-grid"></div>
+  <span class="ghost-glyph glyph-x" style="--x:8%; --y:18%; --r:-12deg; --d:26s;">×</span>
+  <span class="ghost-glyph glyph-o" style="--x:82%; --y:12%; --r:8deg; --d:32s;">○</span>
+  <span class="ghost-glyph glyph-x" style="--x:78%; --y:74%; --r:20deg; --d:22s;">×</span>
+  <span class="ghost-glyph glyph-o" style="--x:12%; --y:80%; --r:-16deg; --d:29s;">○</span>
+  <span class="ghost-glyph glyph-o" style="--x:48%; --y:6%; --r:4deg; --d:24s;">○</span>
+</div>
+
+<!-- Live region for score/turn announcements -->
+<div id="live-announcer" class="sr-only" role="status" aria-live="polite"></div>
+
+<!-- ============ HOME SCREEN ============ -->
+<main id="screen-home" class="screen screen-home active" aria-label="Home">
+  <div class="topbar">
+    <div class="brand">
+      <img src="assets/logo.svg" alt="" class="brand-logo" width="36" height="36">
+      <span class="brand-name">Tic&nbsp;Tac&nbsp;Toe</span>
+    </div>
+    <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle dark or light theme">
+      <i class="fa-solid fa-moon" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <section class="hero">
+    <div class="hero-badge">3×3 · Local Multiplayer · Minimax AI</div>
+    <h1 class="hero-title">
+      Three in a row.<br><span class="accent-cyan">Zero</span> mercy.
+    </h1>
+    <p class="hero-subtitle">Challenge your friends or play against AI</p>
+
+    <div class="hero-actions">
+      <button class="btn btn-primary" id="btn-play-friend" type="button">
+        <i class="fa-solid fa-play" aria-hidden="true"></i> Play Game
+      </button>
+      <button class="btn btn-secondary" id="btn-play-ai" type="button">
+        <i class="fa-solid fa-robot" aria-hidden="true"></i> Play vs AI
+      </button>
+    </div>
+    <div class="hero-actions hero-actions-secondary">
+      <button class="btn btn-ghost" id="btn-settings" type="button">
+        <i class="fa-solid fa-gear" aria-hidden="true"></i> Settings
+      </button>
+      <button class="btn btn-ghost" id="btn-stats" type="button">
+        <i class="fa-solid fa-chart-column" aria-hidden="true"></i> Statistics
+      </button>
+    </div>
+  </section>
+
+  <section class="about-strip" aria-label="About this game">
+    <div class="about-card">
+      <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+      <h3>Instant &amp; Local</h3>
+      <p>No sign-up, no server. Every match and score lives right in your browser.</p>
+    </div>
+    <div class="about-card">
+      <i class="fa-solid fa-brain" aria-hidden="true"></i>
+      <h3>Minimax AI</h3>
+      <p>Hard mode plays a mathematically unbeatable game using the minimax algorithm.</p>
+    </div>
+    <div class="about-card">
+      <i class="fa-solid fa-database" aria-hidden="true"></i>
+      <h3>Scores That Stick</h3>
+      <p>Wins, streaks and match history are saved locally and survive a refresh.</p>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <p>Built with HTML, CSS &amp; vanilla JavaScript — no frameworks, no backend, no tracking.</p>
+  </footer>
+</main>
+
+<!-- ============ GAME SCREEN ============ -->
+<section id="screen-game" class="screen screen-game" aria-label="Game board">
+  <div class="game-topbar">
+    <button class="icon-btn" id="btn-home" type="button" aria-label="Back to home">
+      <i class="fa-solid fa-house" aria-hidden="true"></i>
+    </button>
+    <div class="game-mode-pill" id="mode-pill">Player vs Player</div>
+    <button class="icon-btn" id="btn-mute" type="button" aria-label="Mute sound effects" aria-pressed="false">
+      <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <div class="scoreboard" role="group" aria-label="Scoreboard">
+    <div class="score-card player-x-card" id="score-card-x">
+      <span class="score-label"><i class="fa-solid fa-xmark" aria-hidden="true"></i> <span id="name-x">Player X</span></span>
+      <span class="score-value" id="score-x">0</span>
+    </div>
+    <div class="score-card draw-card">
+      <span class="score-label"><i class="fa-solid fa-handshake" aria-hidden="true"></i> Draws</span>
+      <span class="score-value" id="score-draw">0</span>
+    </div>
+    <div class="score-card player-o-card" id="score-card-o">
+      <span class="score-label"><span id="name-o">Player O</span> <i class="fa-regular fa-circle" aria-hidden="true"></i></span>
+      <span class="score-value" id="score-o">0</span>
+    </div>
+  </div>
+
+  <div class="turn-row">
+    <div class="turn-indicator" id="turn-indicator">
+      <span class="turn-dot" id="turn-dot" aria-hidden="true"></span>
+      <span id="turn-text">Player X's turn</span>
+    </div>
+    <div class="meta-stats">
+      <span><i class="fa-regular fa-clock" aria-hidden="true"></i> <span id="game-timer">00:00</span></span>
+      <span><i class="fa-solid fa-arrows-turn-to-dots" aria-hidden="true"></i> <span id="move-count">0</span> moves</span>
+    </div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board" role="grid" aria-label="Tic Tac Toe board, 3 by 3">
+      <!-- 9 cells injected by JS -->
+    </div>
+    <svg class="win-line" id="win-line" viewBox="0 0 300 300" aria-hidden="true">
+      <line id="win-line-el" x1="0" y1="0" x2="0" y2="0" />
+    </svg>
+  </div>
+
+  <div class="game-controls">
+    <button class="btn btn-secondary" id="btn-undo" type="button">
+      <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Undo
+    </button>
+    <button class="btn btn-primary" id="btn-restart" type="button">
+      <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Restart
+    </button>
+    <button class="btn btn-secondary" id="btn-reset-score" type="button">
+      <i class="fa-solid fa-eraser" aria-hidden="true"></i> Reset Score
+    </button>
+  </div>
+
+  <div class="game-controls game-controls-secondary">
+    <label class="ai-difficulty" id="ai-difficulty-wrap" hidden>
+      <span>AI difficulty</span>
+      <select id="ai-difficulty" aria-label="AI difficulty">
+        <option value="easy">Easy</option>
+        <option value="medium">Medium</option>
+        <option value="hard" selected>Hard</option>
+      </select>
+    </label>
+    <button class="btn btn-ghost" id="btn-fullscreen" type="button">
+      <i class="fa-solid fa-expand" aria-hidden="true"></i> Fullscreen
+    </button>
+  </div>
+</section>
+
+<!-- ============ SETTINGS PANEL ============ -->
+<div id="panel-settings" class="panel" aria-hidden="true">
+  <div class="panel-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="panel-header">
+      <h2 id="settings-title"><i class="fa-solid fa-gear" aria-hidden="true"></i> Settings</h2>
+      <button class="icon-btn" data-close-panel type="button" aria-label="Close settings">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="panel-body">
+      <div class="field-row">
+        <label for="input-name-x">Player X name</label>
+        <input type="text" id="input-name-x" maxlength="14" placeholder="Player X">
+      </div>
+      <div class="field-row">
+        <label for="input-name-o">Player O name</label>
+        <input type="text" id="input-name-o" maxlength="14" placeholder="Player O">
+      </div>
+      <div class="field-row">
+        <label for="select-theme">Theme</label>
+        <select id="select-theme">
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <label for="select-board-color">Board accent</label>
+        <select id="select-board-color">
+          <option value="violet">Violet / Cyan</option>
+          <option value="sunset">Amber / Rose</option>
+          <option value="forest">Emerald / Lime</option>
+        </select>
+      </div>
+      <div class="field-row field-row-toggle">
+        <label for="toggle-sound">Sound effects</label>
+        <input type="checkbox" id="toggle-sound" class="switch" checked>
+      </div>
+      <div class="field-row field-row-toggle">
+        <label for="toggle-animations">Animations</label>
+        <input type="checkbox" id="toggle-animations" class="switch" checked>
+      </div>
+      <div class="field-row">
+        <label for="settings-ai-difficulty">Default AI difficulty</label>
+        <select id="settings-ai-difficulty">
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard" selected>Hard</option>
+        </select>
+      </div>
+    </div>
+    <div class="panel-footer">
+      <button class="btn btn-ghost" id="btn-clear-data" type="button">
+        <i class="fa-solid fa-trash" aria-hidden="true"></i> Clear all saved data
+      </button>
+      <button class="btn btn-primary" id="btn-save-settings" type="button">Save &amp; Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ STATISTICS PANEL ============ -->
+<div id="panel-stats" class="panel" aria-hidden="true">
+  <div class="panel-sheet" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="panel-header">
+      <h2 id="stats-title"><i class="fa-solid fa-chart-column" aria-hidden="true"></i> Statistics</h2>
+      <button class="icon-btn" data-close-panel type="button" aria-label="Close statistics">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="panel-body">
+      <div class="stats-grid">
+        <div class="stat-tile"><span class="stat-num" id="stat-played">0</span><span class="stat-label">Games Played</span></div>
+        <div class="stat-tile"><span class="stat-num" id="stat-wins-x">0</span><span class="stat-label">Player X Wins</span></div>
+        <div class="stat-tile"><span class="stat-num" id="stat-wins-o">0</span><span class="stat-label">Player O Wins</span></div>
+        <div class="stat-tile"><span class="stat-num" id="stat-draws">0</span><span class="stat-label">Draws</span></div>
+        <div class="stat-tile"><span class="stat-num" id="stat-winrate">0%</span><span class="stat-label">X Win Rate</span></div>
+        <div class="stat-tile"><span class="stat-num" id="stat-streak">0</span><span class="stat-label">Longest Streak</span></div>
+      </div>
+      <h3 class="panel-subheading">Recent Matches</h3>
+      <ul class="match-history" id="match-history">
+        <li class="match-empty">No matches played yet — your history will show up here.</li>
+      </ul>
+    </div>
+    <div class="panel-footer">
+      <button class="btn btn-primary" id="btn-close-stats" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ RESULT OVERLAY ============ -->
+<div id="overlay-result" class="result-overlay" aria-hidden="true">
+  <div class="result-card" role="alertdialog" aria-modal="true" aria-labelledby="result-title">
+    <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+    <div class="result-icon" id="result-icon"><i class="fa-solid fa-trophy" aria-hidden="true"></i></div>
+    <h2 id="result-title">Player X wins!</h2>
+    <p id="result-sub">Three in a row across the top.</p>
+    <div class="result-actions">
+      <button class="btn btn-secondary" id="btn-result-home" type="button">
+        <i class="fa-solid fa-house" aria-hidden="true"></i> Home
+      </button>
+      <button class="btn btn-primary" id="btn-result-again" type="button">
+        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Play Again
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
